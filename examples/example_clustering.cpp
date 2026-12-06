@@ -67,7 +67,7 @@ void drawPanel(pgl::Canvas& canvas, const Clusters& clusters, Point offset,
         }
         canvas << pgl::stroke(color) << pgl::fill(color) << pgl::fillOpacity("15%")
                << pgl::Convex<Point>(shifted);
-        canvas << pgl::fillOpacity("100%") << pgl::stroke("white") << shifted;
+        canvas << pgl::fillOpacity("100%") << shifted;
     }
     canvas << pgl::stroke("#1e293b")
            << pgl::Text(title, offset + Point(50, 108), 7.0);
@@ -88,7 +88,6 @@ int main() {
     const Clusters bipartition = pgl::minimumDiameterBipartition(points);
 
     pgl::Canvas canvas;
-    canvas << pgl::pointRadius("4");
     drawPanel(canvas, spacing, Point(0, 130), "maximumSpacingClusters(V, 7)");
     drawPanel(canvas, kMeans, Point(130, 130), "kMeansClustering(V, 4)");
     drawPanel(canvas, proximity, Point(0, 0), "proximityClusters(V, 36)");

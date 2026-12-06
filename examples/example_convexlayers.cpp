@@ -59,7 +59,7 @@ int main() {
                << layers[i];
     }
 
-    canvas << pgl::stroke("white") << pgl::fill("black") << pgl::fillOpacity("100%")
+    canvas << pgl::stroke("black") << pgl::fill("black") << pgl::fillOpacity("100%")
            << points;
 
     canvas.writeSVG("example_convexlayers.svg");
