@@ -20,6 +20,7 @@
 - [Closest pair of points](#closest-pair-of-points) of a point set.
 - [Voronoi and power diagrams](#voronoi-and-power-diagrams) of points or disks, including farthest-point and higher-order diagrams.
 - [Clustering](#clustering) partitions a point set by spacing, proximity, diameter or k-means.
+- [Tukey depth](#tukey-depth) of a point, the depth regions and the Tukey median of a point set.
 - [Sorting points](#sorting-points) lexicographically, around a center, or along a Hilbert curve.
 - [Empty polygons](#empty-polygons) enumerates the empty triangles and quadrilaterals of a point set, and finds its largest empty convex polygon.
 - [Polyominoes](#polyominoes) enumerates the free polyominoes of given sizes.
@@ -88,6 +89,18 @@ Each function takes a container `V` of $n$ points and returns its clusters as a 
 - `minimumDiameterBipartition(V)` returns two clusters minimizing the larger of their diameters; one cluster for a single point, none for an empty `V`. Complexity $O(n^2)$ time and $O(n)$ space.
 
 - `kMeansClustering(V, k)` returns `k` non-empty clusters such that no point is strictly closer to another cluster's centroid than to its own: a fixed point of Lloyd's iteration from k-means++ seeding, which need not minimize the sum of squared distances to the centroids. `V` must hold at least `k` distinct points, and `k` must be at least 1. The seeding uses a fixed seed, so the same input always yields the same clusters; an overload takes a random-bit generator as its third argument. Floating-point coordinates are compared in their promoted floating-point type (`long double` for `double`), which rounds: the fixed point then holds only up to rounding, and the iteration also stops at the first round that fails to lower the computed sum of squared distances, keeping the partition before it. Complexity $O(nk)$ time per round; the number of rounds can be exponential in $n$.
+
+### Tukey depth
+
+The Tukey depth of a point `q` with respect to a container `V` of $n$ points is the fewest points of `V` in a closed half-plane containing `q`. Repeated points count separately. The functions use only exact sign tests on the input coordinates.
+
+- `tukeyDepth(V, q)` returns the depth of `q`, whose number type may differ from that of `V`. Complexity $O(n \log n)$.
+
+- `tukeyRegion(V, k)` returns the points of depth at least `k` as a `HalfplaneIntersection` over the number type of `V`, without labels: the whole plane for `k = 0`, the convex hull of `V` for `k = 1`, and empty when `k` exceeds every depth. Every boundary line passes through two points of `V`. Complexity $O(n k^{1/3} \log^2 n)$ time and $O(n k^{1/3})$ space when no point of `V` repeats and $O(n^2 \log^2 n)$ time and $O(n^2)$ space otherwise.
+
+- `tukeyRegion(V)` returns the deepest region: the points whose depth is the largest, as a `HalfplaneIntersection` like `tukeyRegion(V, k)`. It may be a polygon, a segment or a point, and is the whole plane for an empty `V`. Complexity $O(n^{4/3} \log^3 n)$ time and $O(n^{4/3})$ space when no point of `V` repeats and $O(n^2 \log^3 n)$ time and $O(n^2)$ space otherwise.
+
+- `tukeyMedian<ResultNumber>(V)` returns the centroid of the deepest region, which may be a polygon, a segment or a point. `V` must not be empty. Complexity $O(n^{4/3} \log^3 n)$ time and $O(n^{4/3})$ space when no point of `V` repeats and $O(n^2 \log^3 n)$ time and $O(n^2)$ space otherwise.
 
 ### Sorting points
 

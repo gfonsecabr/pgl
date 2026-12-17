@@ -393,6 +393,40 @@ class DynamicConvexHull {
     }
 
     /**
+     * @brief Returns the counterclockwise end of the hull seen from `point`:
+     *        the hull vertex `t` with every stored point to the right of or on
+     *        the line from `point` through `t`.
+     *
+     * Where that line runs along a hull edge, the endpoint nearer to `point` is
+     * returned. The set must not be empty, and the closed hull must not contain
+     * `point`.
+     *
+     * Complexity: `O(log^2 n)`.
+     */
+    template <PointConcept OtherPoint>
+    [[nodiscard]] PointType tangentVertex(const OtherPoint& point) const {
+        PGL_ASSERT(!empty() && !contains(point));
+        return vertex(tangentIndex(point, false));
+    }
+
+    /**
+     * @brief Returns the clockwise end of the hull seen from `point`: the hull
+     *        vertex `t` with every stored point to the left of or on the line
+     *        from `point` through `t`.
+     *
+     * Where that line runs along a hull edge, the endpoint nearer to `point` is
+     * returned. The set must not be empty, and the closed hull must not contain
+     * `point`.
+     *
+     * Complexity: `O(log^2 n)`.
+     */
+    template <PointConcept OtherPoint>
+    [[nodiscard]] PointType tangentVertexCW(const OtherPoint& point) const {
+        PGL_ASSERT(!empty() && !contains(point));
+        return vertex(tangentIndex(point, true));
+    }
+
+    /**
      * @brief Returns the bounding box of the stored points.
      *
      * The set must not be empty.
@@ -1673,6 +1707,84 @@ class DynamicConvexHull {
             }
         }
         return nodes_[v].point;
+    }
+
+    // The index of tangentVertexCW when clockwise holds, of tangentVertex
+    // otherwise, for a point outside the closed hull of a nonempty set.
+    template <class OtherPoint>
+    std::ptrdiff_t tangentIndex(const OtherPoint& point, bool clockwise) const {
+        const auto h = static_cast<std::ptrdiff_t>(hullSize());
+        if (h == 1) {
+            return 0;
+        }
+        const PointType first = vertex(0);
+        // The sign of edge i seen from the point: negative when the point is
+        // strictly outside it. Those edges form one chain, the facing chain,
+        // which runs from the counterclockwise end to the clockwise one.
+        const auto turn = [&](std::ptrdiff_t i) {
+            return detail::signOf(orientationSign(point, vertex(i), vertex(i + 1)));
+        };
+        if (h == 2 && turn(0) == 0) {
+            // The point lies beyond one end of the segment.
+            return dotSign(first, point, first, vertex(1)) < 0 ? 0 : 1;
+        }
+        // Seen from a point outside, the direction to the vertices falls along
+        // the facing chain and rises along the rest, where a hull edge on a
+        // line through the point rises by nothing. Comparing a vertex's
+        // direction with vertex 0's, together with the sign of its edge, tells
+        // on which side of the wanted end the vertex lies, so each end is one
+        // binary search over the indices 1 to h - 1.
+        const auto side = [&](std::ptrdiff_t i) {
+            return detail::signOf(orientationSign(point, first, vertex(i)));
+        };
+        // The first index in [1, h) where a predicate true before it and false
+        // from it on fails, or h.
+        const auto firstFalse = [h](const auto& holds) {
+            std::ptrdiff_t lo = 1, hi = h;
+            while (lo < hi) {
+                const std::ptrdiff_t mid = lo + (hi - lo) / 2;
+                if (holds(mid)) {
+                    lo = mid + 1;
+                } else {
+                    hi = mid;
+                }
+            }
+            return lo;
+        };
+        std::ptrdiff_t found = 0;
+        if (turn(0) < 0) {
+            // Vertex 0 is on the facing chain, but not its clockwise end.
+            if (clockwise) {
+                found = firstFalse([&](std::ptrdiff_t i) { return turn(i) < 0 && side(i) < 0; });
+            } else {
+                found = firstFalse([&](std::ptrdiff_t i) { return turn(i) >= 0 || side(i) <= 0; });
+            }
+        } else {
+            // Vertex 0 is off the facing chain, or its clockwise end. An edge
+            // on the line through the point and vertex 0 is edge 0 or edge
+            // h - 1, and its other end counts as lying beyond vertex 0.
+            if (clockwise) {
+                found = firstFalse([&](std::ptrdiff_t i) {
+                    if (turn(i) < 0) {
+                        return true;
+                    }
+                    const int s = side(i);
+                    return s > 0 || (s == 0 && i != h - 1);
+                });
+            } else {
+                found = firstFalse([&](std::ptrdiff_t i) {
+                    if (turn(i) < 0) {
+                        return false;
+                    }
+                    const int s = side(i);
+                    return s > 0 || (s == 0 && i == 1);
+                });
+            }
+        }
+        found %= h;
+        PGL_ASSERT(clockwise ? (turn(found - 1) < 0 && turn(found) >= 0)
+                             : (turn(found) < 0 && turn(found - 1) >= 0));
+        return found;
     }
 
     // The rank of point in chain k, from the lexicographically smallest, or -1.

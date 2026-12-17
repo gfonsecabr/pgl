@@ -381,3 +381,72 @@ TEST_CASE("DynamicConvexHull predicates on a hull of labelled points") {
     CHECK_FALSE(hull.interiorsIntersect(pgl::Halfplane<pgl::Point<int>>(pgl::Point<int>(0, 4), pgl::Point<int>(4, 0))));
     CHECK(hull.intersects(pgl::Halfplane<pgl::Point<int>>(pgl::Point<int>(0, 4), pgl::Point<int>(4, 0))));
 }
+
+namespace {
+
+// The tangent vertex by brute force: the hull vertex with every stored point
+// on the wanted side of the line from p through it, the one nearest p among
+// ties; side is 1 for the stored points to the left, -1 for the right.
+template <class Point>
+std::ptrdiff_t bruteTangent(const pgl::DynamicConvexHull<Point>& hull, const Point& p, int side) {
+    using pgl::ERational;
+    std::ptrdiff_t best = -1;
+    ERational bestDistance;
+    for (std::ptrdiff_t i = 0; i < static_cast<std::ptrdiff_t>(hull.hullSize()); ++i) {
+        const Point t = hull.vertex(i);
+        if (t == p) {
+            continue;
+        }
+        bool supporting = true;
+        for (const Point& q : hull) {
+            if (pgl::detail::signOf(pgl::orientationSign(p, t, q)) == -side) {
+                supporting = false;
+                break;
+            }
+        }
+        const ERational distance = pgl::Point<ERational>(p).squaredDistance(pgl::Point<ERational>(t));
+        if (supporting && (best < 0 || distance < bestDistance)) {
+            best = i;
+            bestDistance = distance;
+        }
+    }
+    return best;
+}
+
+}  // namespace
+
+TEST_CASE_TEMPLATE("DynamicConvexHull tangents match brute force", Point, pgl::Point<int>,
+                   pgl::Point<pgl::ERational>) {
+    Rng rng{29};
+    for (int round = 0; round < 300; ++round) {
+        const int extent = 1 + round % 6;
+        pgl::DynamicConvexHull<Point> hull;
+        const int n = round % 9;
+        for (int i = 0; i < n; ++i) {
+            hull.insert(at<Point>(rng.range(0, extent), rng.range(0, extent)));
+        }
+        for (int x = -2; x <= extent + 2; ++x) {
+            for (int y = -2; y <= extent + 2; ++y) {
+                const Point p = at<Point>(x, y);
+                if (hull.empty() || hull.contains(p)) {
+                    continue;  // outside the precondition
+                }
+                CHECK(hull.tangentVertexCW(p) == hull.vertex(bruteTangent(hull, p, 1)));
+                CHECK(hull.tangentVertex(p) == hull.vertex(bruteTangent(hull, p, -1)));
+            }
+        }
+    }
+}
+
+TEST_CASE("DynamicConvexHull tangents from a point on an edge's line") {
+    using P = pgl::Point<int>;
+    const pgl::DynamicConvexHull<P> square{P(0, 0), P(2, 0), P(2, 2), P(0, 2)};
+    CHECK(square.tangentVertexCW(P(-1, 0)) == P(0, 0));
+    CHECK(square.tangentVertex(P(-1, 0)) == P(0, 2));
+
+    const pgl::DynamicConvexHull<P> segment{P(0, 0), P(1, 1), P(3, 3)};
+    CHECK(segment.tangentVertexCW(P(5, 5)) == P(3, 3));
+    CHECK(segment.tangentVertex(P(5, 5)) == P(3, 3));
+    CHECK(segment.tangentVertexCW(P(-1, -1)) == P(0, 0));
+    CHECK(segment.tangentVertex(P(-1, -1)) == P(0, 0));
+}

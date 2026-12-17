@@ -94,6 +94,7 @@
 #include "algorithm/emptypolygons.hpp"
 #include "implementation/simplification.hpp"
 #include "algorithm/clustering.hpp"
+#include "algorithm/tukeydepth.hpp"
 
 // -----------------------------------------------------------------------------
 // Exact convenience aliases

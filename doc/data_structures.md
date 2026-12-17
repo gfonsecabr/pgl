@@ -122,6 +122,13 @@ vertices. A structure holds at most $2^{31} - 1$ points.
   the dot product with `d`, the lexicographically smallest among ties. The set
   must not be empty and `d` must not be zero.
 
+- [`tangentVertex(p)`](https://gfonsecabr.github.io/pgl/classpgl_1_1DynamicConvexHull.html#a58e95e91f40edfc6dac921f070be0f8c "Returns the counterclockwise end of the hull seen from point: the hull vertex t with every stored point to the right of or on the line from point through t.") and [`tangentVertexCW(p)`](https://gfonsecabr.github.io/pgl/classpgl_1_1DynamicConvexHull.html#a9660ad21f3c6a91cb97355bf4a7aefa9 "Returns the clockwise end of the hull seen from point: the hull vertex t with every stored point to the left of or on the line from point through t.") return, in $O(\log^2 n)$ time,
+  the counterclockwise and clockwise ends of the hull seen from `p`: the hull
+  vertex `t` with every stored point to the right, respectively the left, of or
+  on the line from `p` through `t`. Where that line runs along a hull edge, they
+  return the endpoint nearer to `p`. The set must not be empty and its closed
+  hull must not contain `p`.
+
 - [`contains`](https://gfonsecabr.github.io/pgl/classpgl_1_1DynamicConvexHull.html#ae28b5c5a4d5e52fd514d742cd3024b2c "Returns whether the closed hull contains point."), [`boundaryContains`](https://gfonsecabr.github.io/pgl/classpgl_1_1DynamicConvexHull.html#a36e6b031f14b8a70b05ef99d484025ca "Returns whether the hull's boundary contains point."), [`interiorContains`](https://gfonsecabr.github.io/pgl/classpgl_1_1DynamicConvexHull.html#a8731119ad71133f1220d9e4299295783 "Returns whether the hull's interior contains point."), [`intersects`](https://gfonsecabr.github.io/pgl/classpgl_1_1DynamicConvexHull.html#aaeb5f7bacabe82c93008f5c6fa58ac06 "Returns whether point meets the closed hull."),
   [`interiorsIntersect`](https://gfonsecabr.github.io/pgl/classpgl_1_1DynamicConvexHull.html#ae495c8656e2e98d6406c70a2fccaec7d "Returns whether point meets the hull's interior."), [`separates`](https://gfonsecabr.github.io/pgl/classpgl_1_1DynamicConvexHull.html#ab7ce363bc695add29fbf97c06c4bde8d "Returns false: removing the hull never disconnects a point.") and [`crosses`](https://gfonsecabr.github.io/pgl/classpgl_1_1DynamicConvexHull.html#afba1c05f93fd3584051f69b8c34518e7 "Returns false: the hull and a point never disconnect each other.") accept every shape, a [`Shape`](https://gfonsecabr.github.io/pgl/structpgl_1_1Shape.html "Runtime variant wrapper over the supported primitive shapes.")
   included, and answer as the same predicate on [`convexHull()`](https://gfonsecabr.github.io/pgl/classpgl_1_1DynamicConvexHull.html#a7c540e764f83f92e7a4c16770bc3b41d "Returns the hull as a Convex."). With $k$ the
